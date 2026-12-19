@@ -22,14 +22,52 @@ from django.conf import settings
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('djangoapp/', include('djangoapp.urls')),
-    path('dealer/<str:id>', TemplateView.as_view(template_name='index.html'), name='react_dealer_detail'),
-    path('postreview/<str:id>', TemplateView.as_view(template_name='index.html'), name='react_post_review'),
-    path('register', TemplateView.as_view(template_name='index.html'), name='react_register'),
-    path('login', TemplateView.as_view(template_name='index.html'), name='react_login'),
-    path('dealers', TemplateView.as_view(template_name='index.html'), name='react_dealers'),
-    path('about/', RedirectView.as_view(url='/static/About.html', permanent=False), name='about_page'),
-    path('about', RedirectView.as_view(url='/static/About.html', permanent=False)),
-    path('contact/', RedirectView.as_view(url='/static/Contact.html', permanent=False), name='contact_page'),
-    path('contact', RedirectView.as_view(url='/static/Contact.html', permanent=False)),
-    path('', TemplateView.as_view(template_name='index.html'), name='react_home'),
+    path(
+        'dealer/<str:id>',
+        TemplateView.as_view(template_name='index.html'),
+        name='react_dealer_detail',
+    ),
+    path(
+        'postreview/<str:id>',
+        TemplateView.as_view(template_name='index.html'),
+        name='react_post_review',
+    ),
+    path(
+        'register',
+        TemplateView.as_view(template_name='index.html'),
+        name='react_register',
+    ),
+    path(
+        'login',
+        TemplateView.as_view(template_name='index.html'),
+        name='react_login',
+    ),
+    path(
+        'dealers',
+        TemplateView.as_view(template_name='index.html'),
+        name='react_dealers',
+    ),
+    path(
+        'about/',
+        RedirectView.as_view(url='/static/About.html', permanent=False),
+        name='about_page',
+    ),
+    path(
+        'about',
+        RedirectView.as_view(url='/static/About.html', permanent=False),
+    ),
+    path(
+        'contact/',
+        RedirectView.as_view(url='/static/Contact.html', permanent=False),
+        name='contact_page',
+    ),
+    path(
+        'contact',
+        RedirectView.as_view(url='/static/Contact.html', permanent=False),
+    ),
+    path(
+        '',
+        TemplateView.as_view(template_name='index.html'),
+        name='react_home',
+    ),
 ] + static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
