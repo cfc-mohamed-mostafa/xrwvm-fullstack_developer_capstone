@@ -1,65 +1,149 @@
-# Uncomment the required imports before adding the code
-
-# from django.shortcuts import render
-# from django.http import HttpResponseRedirect, HttpResponse
-# from django.contrib.auth.models import User
-# from django.shortcuts import get_object_or_404, render, redirect
-# from django.contrib.auth import logout
-# from django.contrib import messages
-# from datetime import datetime
-
-from django.http import JsonResponse
-from django.contrib.auth import login, authenticate
-import logging
 import json
+import logging
+from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.models import User
+from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
-# from .populate import initiate
+from django.views.decorators.http import require_http_methods
 
+from .restapis import analyze_review_sentiments, get_request, post_review
+from .models import CarModel
 
-# Get an instance of a logger
 logger = logging.getLogger(__name__)
 
 
-# Create your views here.
+@require_http_methods(["GET"])
+def get_dealerships(request, state="All"):
+    endpoint = "/fetchDealers" if state == "All" else f"/fetchDealers/{state}"
+    try:
+        dealerships = get_request(endpoint)
+        return JsonResponse({"status": 200, "dealers": dealerships})
+    except Exception:
+        logger.exception("Unable to retrieve dealerships from Express backend")
+        return JsonResponse(
+            {
+                "status": 502,
+                "dealers": [],
+                "error": "Dealership backend unavailable",
+            },
+            status=502,
+        )
 
-# Create a `login_request` view to handle sign in request
+
+@require_http_methods(["GET"])
+def get_dealer_details(request, dealer_id):
+    try:
+        dealer = get_request(f"/fetchDealer/{dealer_id}")
+        return JsonResponse({"status": 200, "dealer": dealer})
+    except Exception:
+        logger.exception("Unable to retrieve dealership %s", dealer_id)
+        return JsonResponse({"status": 502,
+                             "dealer": [],
+                             "error": "Dealership backend unavailable"},
+                            status=502)
+
+
+@require_http_methods(["GET"])
+def get_dealer_reviews(request, dealer_id):
+    try:
+        reviews = get_request(f"/fetchReviews/dealer/{dealer_id}")
+        for review in reviews:
+            sentiment = analyze_review_sentiments(review.get("review", ""))
+            review["sentiment"] = sentiment["sentiment"]
+        return JsonResponse({"status": 200, "reviews": reviews})
+    except Exception:
+        logger.exception(
+            "Unable to retrieve or analyze reviews for dealership %s",
+            dealer_id)
+        return JsonResponse({"status": 502, "reviews": [],
+                            "error": "Review service unavailable"}, status=502)
+
+
 @csrf_exempt
+@require_http_methods(["POST"])
+def add_review(request):
+    if not request.user.is_authenticated:
+        return JsonResponse(
+            {"status": 403, "message": "Unauthorized"}, status=403)
+    try:
+        data = json.loads(request.body or b"{}")
+        result = post_review(data)
+        return JsonResponse({"status": 200, "review": result})
+    except (ValueError, TypeError):
+        return JsonResponse(
+            {"status": 400, "message": "Invalid JSON request"}, status=400)
+    except Exception:
+        logger.exception("Unable to post dealership review")
+        return JsonResponse(
+            {"status": 502, "message": "Error in posting review"}, status=502)
+
+
+@require_http_methods(["GET"])
+def get_cars(request):
+    car_models = CarModel.objects.select_related("car_make").all()
+    cars = [
+        {"CarModel": car_model.name, "CarMake": car_model.car_make.name}
+        for car_model in car_models
+    ]
+    return JsonResponse({"CarModels": cars})
+
+
+@csrf_exempt
+@require_http_methods(["POST"])
+def registration(request):
+    try:
+        data = json.loads(request.body or b"{}")
+        username = data.get("userName") or data.get("username")
+        first_name = data.get("firstName", "")
+        last_name = data.get("lastName", "")
+        email = data.get("email", "")
+        password = data.get("password", "")
+        if not all([username, first_name, last_name, email, password]):
+            return JsonResponse(
+                {"error": "All fields are required."}, status=400)
+        if User.objects.filter(username=username).exists():
+            return JsonResponse(
+                {"error": "Username already exists."}, status=409)
+        if User.objects.filter(email=email).exists():
+            return JsonResponse(
+                {"error": "Email already registered."}, status=409)
+        user = User.objects.create_user(
+            username=username,
+            first_name=first_name,
+            last_name=last_name,
+            email=email,
+            password=password)
+        return JsonResponse(
+            {"userName": user.username, "status": "Registered"}, status=201)
+    except (ValueError, TypeError):
+        return JsonResponse({"error": "Invalid JSON request."}, status=400)
+
+
+@csrf_exempt
+@require_http_methods(["POST"])
 def login_user(request):
-    # Get username and password from request.POST dictionary
-    data = json.loads(request.body)
-    username = data['userName']
-    password = data['password']
-    # Try to check if provide credential can be authenticated
-    user = authenticate(username=username, password=password)
-    data = {"userName": username}
-    if user is not None:
-        # If user is valid, call login method to login current user
+    try:
+        data = json.loads(request.body or b"{}")
+        username = data.get("userName") or data.get("username")
+        password = data.get("password")
+        user = authenticate(request, username=username, password=password)
+        if user is None:
+            return JsonResponse(
+                {
+                    "userName": username or "",
+                    "error": "Invalid username or password.",
+                },
+                status=401,
+            )
         login(request, user)
-        data = {"userName": username, "status": "Authenticated"}
-    return JsonResponse(data)
+        return JsonResponse(
+            {"userName": user.username, "status": "Authenticated"})
+    except (ValueError, TypeError):
+        return JsonResponse({"error": "Invalid JSON request."}, status=400)
 
-# Create a `logout_request` view to handle sign out request
-# def logout_request(request):
-# ...
 
-# Create a `registration` view to handle sign up request
-# @csrf_exempt
-# def registration(request):
-# ...
-
-# # Update the `get_dealerships` view to render the index page with
-# a list of dealerships
-# def get_dealerships(request):
-# ...
-
-# Create a `get_dealer_reviews` view to render the reviews of a dealer
-# def get_dealer_reviews(request,dealer_id):
-# ...
-
-# Create a `get_dealer_details` view to render the dealer details
-# def get_dealer_details(request, dealer_id):
-# ...
-
-# Create a `add_review` view to submit a review
-# def add_review(request):
-# ...
+@require_http_methods(["GET", "POST"])
+def logout_request(request):
+    username = request.user.username if request.user.is_authenticated else ""
+    logout(request)
+    return JsonResponse({"status": "Logged out", "userName": username})
