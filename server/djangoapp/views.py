@@ -7,7 +7,24 @@ from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
+from .restapis import get_request
+
 logger = logging.getLogger(__name__)
+
+
+@require_http_methods(["GET"])
+def get_dealerships(request, state="All"):
+    endpoint = "/fetchDealers" if state == "All" else f"/fetchDealers/{state}"
+    try:
+        dealerships = get_request(endpoint)
+        return JsonResponse({"status": 200, "dealers": dealerships})
+    except Exception:
+        logger.exception("Unable to retrieve dealerships from Express backend")
+        return JsonResponse(
+            {"status": 502, "dealers": [], "error": "Dealership backend unavailable"},
+            status=502,
+        )
+
 
 @csrf_exempt
 @require_http_methods(["POST"])
