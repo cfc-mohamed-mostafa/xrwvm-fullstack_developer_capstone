@@ -7,7 +7,8 @@ from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
-from .restapis import get_request
+from .restapis import analyze_review_sentiments, get_request, post_review
+from .models import CarMake, CarModel
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +25,55 @@ def get_dealerships(request, state="All"):
             {"status": 502, "dealers": [], "error": "Dealership backend unavailable"},
             status=502,
         )
+
+
+@require_http_methods(["GET"])
+def get_dealer_details(request, dealer_id):
+    try:
+        dealer = get_request(f"/fetchDealer/{dealer_id}")
+        return JsonResponse({"status": 200, "dealer": dealer})
+    except Exception:
+        logger.exception("Unable to retrieve dealership %s", dealer_id)
+        return JsonResponse({"status": 502, "dealer": [], "error": "Dealership backend unavailable"}, status=502)
+
+
+@require_http_methods(["GET"])
+def get_dealer_reviews(request, dealer_id):
+    try:
+        reviews = get_request(f"/fetchReviews/dealer/{dealer_id}")
+        for review in reviews:
+            sentiment = analyze_review_sentiments(review.get("review", ""))
+            review["sentiment"] = sentiment["sentiment"]
+        return JsonResponse({"status": 200, "reviews": reviews})
+    except Exception:
+        logger.exception("Unable to retrieve or analyze reviews for dealership %s", dealer_id)
+        return JsonResponse({"status": 502, "reviews": [], "error": "Review service unavailable"}, status=502)
+
+
+@csrf_exempt
+@require_http_methods(["POST"])
+def add_review(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({"status": 403, "message": "Unauthorized"}, status=403)
+    try:
+        data = json.loads(request.body or b"{}")
+        result = post_review(data)
+        return JsonResponse({"status": 200, "review": result})
+    except (ValueError, TypeError):
+        return JsonResponse({"status": 400, "message": "Invalid JSON request"}, status=400)
+    except Exception:
+        logger.exception("Unable to post dealership review")
+        return JsonResponse({"status": 502, "message": "Error in posting review"}, status=502)
+
+
+@require_http_methods(["GET"])
+def get_cars(request):
+    car_models = CarModel.objects.select_related("car_make").all()
+    cars = [
+        {"CarModel": car_model.name, "CarMake": car_model.car_make.name}
+        for car_model in car_models
+    ]
+    return JsonResponse({"CarModels": cars})
 
 
 @csrf_exempt
