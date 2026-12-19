@@ -1,0 +1,28 @@
+# Secrets and local credentials
+.env
+.env.*
+**/.env
+**/.env.*
+*.pem
+*.key
+*credentials*
+*secret*
+.ssh/
+.aws/
+
+# Local development database and generated Python files
+db.sqlite3
+*.sqlite3
+*.sqlite3-journal
+**/__pycache__/
+*.py[cod]
+
+# Repository metadata and local environments
+.git/
+.gitignore
+.venv/
+venv/
+
+# Front-end dependencies and generated assets
+**/node_modules/
+frontend/build/
