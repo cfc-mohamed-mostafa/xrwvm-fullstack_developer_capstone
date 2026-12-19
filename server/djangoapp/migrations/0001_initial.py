@@ -16,19 +16,63 @@ class Migration(migrations.Migration):
         migrations.CreateModel(
             name='CarMake',
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(max_length=100, unique=True)),
-                ('description', models.TextField(blank=True)),
+                ('id',
+                 models.BigAutoField(
+                     auto_created=True,
+                     primary_key=True,
+                     serialize=False,
+                     verbose_name='ID')),
+                ('name',
+                 models.CharField(
+                     max_length=100,
+                     unique=True)),
+                ('description',
+                 models.TextField(
+                     blank=True)),
             ],
         ),
         migrations.CreateModel(
             name='CarModel',
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.CharField(max_length=100)),
-                ('type', models.CharField(choices=[('SEDAN', 'Sedan'), ('SUV', 'SUV'), ('WAGON', 'Wagon'), ('COUPE', 'Coupe'), ('HATCHBACK', 'Hatchback'), ('CONVERTIBLE', 'Convertible'), ('VAN', 'Van'), ('TRUCK', 'Truck')], max_length=20)),
-                ('year', models.IntegerField(validators=[django.core.validators.MinValueValidator(2015), django.core.validators.MaxValueValidator(2023)])),
-                ('car_make', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='car_models', to='djangoapp.carmake')),
+                ('id',
+                 models.BigAutoField(
+                     auto_created=True,
+                     primary_key=True,
+                     serialize=False,
+                     verbose_name='ID')),
+                ('name',
+                 models.CharField(
+                     max_length=100)),
+                ('type',
+                 models.CharField(
+                     choices=[
+                         ('SEDAN',
+                          'Sedan'),
+                         ('SUV',
+                          'SUV'),
+                         ('WAGON',
+                          'Wagon'),
+                         ('COUPE',
+                          'Coupe'),
+                         ('HATCHBACK',
+                          'Hatchback'),
+                         ('CONVERTIBLE',
+                          'Convertible'),
+                         ('VAN',
+                          'Van'),
+                         ('TRUCK',
+                          'Truck')],
+                     max_length=20)),
+                ('year',
+                 models.IntegerField(
+                     validators=[
+                         django.core.validators.MinValueValidator(2015),
+                         django.core.validators.MaxValueValidator(2023)])),
+                ('car_make',
+                 models.ForeignKey(
+                     on_delete=django.db.models.deletion.CASCADE,
+                     related_name='car_models',
+                     to='djangoapp.carmake')),
             ],
         ),
     ]

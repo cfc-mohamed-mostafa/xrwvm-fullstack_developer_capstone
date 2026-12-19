@@ -29,7 +29,10 @@ def get_request(endpoint, **kwargs):
 
 def analyze_review_sentiments(text):
     """Return the sentiment service's JSON result for a review."""
-    request_url = f"{sentiment_analyzer_url}/analyze/{quote(str(text), safe='')}"
+    request_url = f"{sentiment_analyzer_url}/analyze/{
+        quote(
+            str(text),
+            safe='')}"
     response = requests.get(request_url, timeout=10)
     response.raise_for_status()
     return response.json()
