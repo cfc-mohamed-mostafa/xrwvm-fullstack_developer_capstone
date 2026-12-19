@@ -1,65 +1,53 @@
-# Uncomment the required imports before adding the code
-
-# from django.shortcuts import render
-# from django.http import HttpResponseRedirect, HttpResponse
-# from django.contrib.auth.models import User
-# from django.shortcuts import get_object_or_404, render, redirect
-# from django.contrib.auth import logout
-# from django.contrib import messages
-# from datetime import datetime
-
-from django.http import JsonResponse
-from django.contrib.auth import login, authenticate
-import logging
 import json
+import logging
+from django.contrib import messages
+from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.models import User
+from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
-# from .populate import initiate
+from django.views.decorators.http import require_http_methods
 
-
-# Get an instance of a logger
 logger = logging.getLogger(__name__)
 
-
-# Create your views here.
-
-# Create a `login_request` view to handle sign in request
 @csrf_exempt
+@require_http_methods(["POST"])
+def registration(request):
+    try:
+        data = json.loads(request.body or b"{}")
+        username = data.get("userName") or data.get("username")
+        first_name = data.get("firstName", "")
+        last_name = data.get("lastName", "")
+        email = data.get("email", "")
+        password = data.get("password", "")
+        if not all([username, first_name, last_name, email, password]):
+            return JsonResponse({"error": "All fields are required."}, status=400)
+        if User.objects.filter(username=username).exists():
+            return JsonResponse({"error": "Username already exists."}, status=409)
+        if User.objects.filter(email=email).exists():
+            return JsonResponse({"error": "Email already registered."}, status=409)
+        user = User.objects.create_user(username=username, first_name=first_name,
+                                        last_name=last_name, email=email, password=password)
+        return JsonResponse({"userName": user.username, "status": "Registered"}, status=201)
+    except (ValueError, TypeError):
+        return JsonResponse({"error": "Invalid JSON request."}, status=400)
+
+@csrf_exempt
+@require_http_methods(["POST"])
 def login_user(request):
-    # Get username and password from request.POST dictionary
-    data = json.loads(request.body)
-    username = data['userName']
-    password = data['password']
-    # Try to check if provide credential can be authenticated
-    user = authenticate(username=username, password=password)
-    data = {"userName": username}
-    if user is not None:
-        # If user is valid, call login method to login current user
+    try:
+        data = json.loads(request.body or b"{}")
+        username = data.get("userName") or data.get("username")
+        password = data.get("password")
+        user = authenticate(request, username=username, password=password)
+        if user is None:
+            return JsonResponse({"userName": username or "", "error": "Invalid username or password."}, status=401)
         login(request, user)
-        data = {"userName": username, "status": "Authenticated"}
-    return JsonResponse(data)
+        return JsonResponse({"userName": user.username, "status": "Authenticated"})
+    except (ValueError, TypeError):
+        return JsonResponse({"error": "Invalid JSON request."}, status=400)
 
-# Create a `logout_request` view to handle sign out request
-# def logout_request(request):
-# ...
-
-# Create a `registration` view to handle sign up request
-# @csrf_exempt
-# def registration(request):
-# ...
-
-# # Update the `get_dealerships` view to render the index page with
-# a list of dealerships
-# def get_dealerships(request):
-# ...
-
-# Create a `get_dealer_reviews` view to render the reviews of a dealer
-# def get_dealer_reviews(request,dealer_id):
-# ...
-
-# Create a `get_dealer_details` view to render the dealer details
-# def get_dealer_details(request, dealer_id):
-# ...
-
-# Create a `add_review` view to submit a review
-# def add_review(request):
-# ...
+@require_http_methods(["GET", "POST"])
+def logout_request(request):
+    username = request.user.username if request.user.is_authenticated else ""
+    logout(request)
+    return JsonResponse({"status": "Logged out", "userName": username})
